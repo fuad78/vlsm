@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VLSM Calculator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(45deg, #2c3e50, #34495e);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .form-section {
+            padding: 40px;
+            background: #f8f9fa;
+        }
+        
+        .input-group {
+            margin-bottom: 25px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .dept-inputs {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        
+        .dept-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            align-items: end;
+        }
+        
+        .dept-row input {
+            flex: 1;
+        }
+        
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+            padding: 8px 15px;
+            font-size: 14px;
+        }
+        
+        .results-section {
+            padding: 40px;
+            display: none;
+        }
+        
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .results-table th {
+            background: linear-gradient(45deg, #2c3e50, #34495e);
+            color: white;
+            padding: 15px 10px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .results-table td {
+            padding: 12px 10px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .results-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            display: none;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌐 VLSM Calculator</h1>
+            <p>Variable Length Subnet Masking Tool</p>
+        </div>
+        
+        <div class="form-section">
+            <form id="vlsmForm">
+                <div class="input-group">
+                    <label for="baseNetwork">Base Network Address:</label>
+                    <input type="text" id="baseNetwork" value="192.168.1.0" placeholder="e.g., 192.168.1.0" required>
+                </div>
+                
+                <div class="input-group">
+                    <label for="basePrefix">Base Prefix Length:</label>
+                    <input type="number" id="basePrefix" value="24" min="8" max="30" required>
+                </div>
+                
+                <div class="input-group">
+                    <label>Departments:</label>
+                    <div class="dept-inputs" id="deptInputs">
+                        <div class="dept-row">
+                            <input type="text" placeholder="Department Name" required>
+                            <input type="number" placeholder="Required Hosts" min="1" required>
+                            <button type="button" class="btn btn-danger" onclick="removeDept(this)">Remove</button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-secondary" onclick="addDept()">Add Department</button>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Calculate VLSM</button>
+                <button type="button" class="btn btn-secondary" onclick="clearResults()" style="margin-left: 10px;">Clear Results</button>
+            </form>
+            
+            <div class="error" id="errorMsg"></div>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Calculating subnets...</p>
+        </div>
+        
+        <div class="results-section" id="results">
+            <h2>📊 VLSM Results</h2>
+            <table class="results-table" id="resultsTable">
+                <thead>
+                    <tr>
+                        <th>Department</th>
+                        <th>Required Hosts</th>
+                        <th>Network Address</th>
+                        <th>Broadcast Address</th>
+                        <th>Gateway</th>
+                        <th>Subnet Mask</th>
+                        <th>Usable Hosts</th>
+                        <th>CIDR</th>
+                    </tr>
+                </thead>
+                <tbody id="resultsBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function addDept() {
+            const container = document.getElementById('deptInputs');
+            const newRow = document.createElement('div');
+            newRow.className = 'dept-row';
+            newRow.innerHTML = `
+                <input type="text" placeholder="Department Name" required>
+                <input type="number" placeholder="Required Hosts" min="1" required>
+                <button type="button" class="btn btn-danger" onclick="removeDept(this)">Remove</button>
+            `;
+            container.appendChild(newRow);
+        }
+        
+        function removeDept(btn) {
+            const container = document.getElementById('deptInputs');
+            if (container.children.length > 1) {
+                btn.parentElement.remove();
+            }
+        }
+        
+        document.getElementById('vlsmForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            calculateVLSM();
+        });
+        
+        function calculateVLSM() {
+            const baseNetwork = document.getElementById('baseNetwork').value;
+            const basePrefix = document.getElementById('basePrefix').value;
+            const deptRows = document.querySelectorAll('.dept-row');
+            
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('errorMsg').style.display = 'none';
+            
+            // Simulate calculation (replace with actual C program call)
+            setTimeout(() => {
+                const departments = [];
+                deptRows.forEach(row => {
+                    const inputs = row.querySelectorAll('input');
+                    if (inputs[0].value && inputs[1].value) {
+                        departments.push({
+                            name: inputs[0].value,
+                            hosts: parseInt(inputs[1].value)
+                        });
+                    }
+                });
+                
+                // Sort departments by host count (descending)
+                departments.sort((a, b) => b.hosts - a.hosts);
+                
+                // Calculate subnets (simplified JavaScript version)
+                const results = calculateSubnets(baseNetwork, parseInt(basePrefix), departments);
+                displayResults(results);
+                
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('results').style.display = 'block';
+            }, 1000);
+        }
+        
+        function calculateSubnets(baseIP, basePrefix, departments) {
+            const results = [];
+            let currentIP = ipToInt(baseIP);
+            
+            departments.forEach(dept => {
+                const requiredHosts = dept.hosts;
+                const prefix = findPrefix(requiredHosts);
+                const subnetMask = prefixToMask(prefix);
+                const networkSize = Math.pow(2, 32 - prefix);
+                
+                const network = currentIP & subnetMask;
+                const broadcast = network + networkSize - 1;
+                const gateway = network + 1;
+                const usableHosts = networkSize - 2;
+                
+                results.push({
+                    name: dept.name,
+                    hosts: requiredHosts,
+                    network: intToIP(network),
+                    broadcast: intToIP(broadcast),
+                    gateway: intToIP(gateway),
+                    mask: intToIP(subnetMask),
+                    usable: usableHosts,
+                    prefix: prefix
+                });
+                
+                currentIP = broadcast + 1;
+            });
+            
+            return results;
+        }
+        
+        function ipToInt(ip) {
+            return ip.split('.').reduce((int, octet) => (int << 8) + parseInt(octet), 0) >>> 0;
+        }
+        
+        function intToIP(int) {
+            return [(int >>> 24), (int >>> 16) & 255, (int >>> 8) & 255, int & 255].join('.');
+        }
+        
+        function findPrefix(hosts) {
+            for (let p = 32; p >= 0; p--) {
+                const available = Math.pow(2, 32 - p) - 2;
+                if (available >= hosts) return p;
+            }
+            return 32;
+        }
+        
+        function prefixToMask(prefix) {
+            return (0xFFFFFFFF << (32 - prefix)) >>> 0;
+        }
+        
+        function displayResults(results) {
+            const tbody = document.getElementById('resultsBody');
+            tbody.innerHTML = '';
+            
+            results.forEach(result => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td><strong>${result.name}</strong></td>
+                    <td>${result.hosts}</td>
+                    <td>${result.network}</td>
+                    <td>${result.broadcast}</td>
+                    <td>${result.gateway}</td>
+                    <td>${result.mask}</td>
+                    <td>${result.usable}</td>
+                    <td>/${result.prefix}</td>
+                `;
+            });
+        }
+        
+        function clearResults() {
+            // Hide results section
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('errorMsg').style.display = 'none';
+            
+            // Reset form
+            document.getElementById('vlsmForm').reset();
+            document.getElementById('baseNetwork').value = '192.168.1.0';
+            document.getElementById('basePrefix').value = '24';
+            
+            // Reset departments to single row
+            const container = document.getElementById('deptInputs');
+            container.innerHTML = `
+                <div class="dept-row">
+                    <input type="text" placeholder="Department Name" required>
+                    <input type="number" placeholder="Required Hosts" min="1" required>
+                    <button type="button" class="btn btn-danger" onclick="removeDept(this)">Remove</button>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
